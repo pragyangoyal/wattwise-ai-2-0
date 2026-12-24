@@ -33,17 +33,20 @@ The calculations are planning estimates, not device telemetry or guaranteed savi
 ```mermaid
 flowchart LR
   B[Browser]
-  V[Vercel · Next.js 16 UI and API routes]
+  V[Vercel · Next.js 16 UI and same-origin API proxy]
+  R[Render · Next.js API service, when connected]
   S[Supabase Auth, PostgreSQL, RLS, private bill storage]
   G[Gemini API · optional OCR and assistant]
   D[Demo Mode · synthetic browser-local data]
   B -->|Real User Mode| V
-  V --> S
-  V -->|server-side requests when configured| G
+  V -->|/api/* when RENDER_BACKEND_URL is configured| R
+  V -->|current preview fallback| S
+  R --> S
+  R -->|server-side requests when configured| G
   B -->|Demo Mode| D
 ```
 
-The repository currently contains one Next.js application: its route handlers are part of the same app as the UI. Vercel hosts the current public preview, Supabase provides hosted authentication, PostgreSQL, and private bill storage, and Gemini is an optional server-side integration. A separate Render backend is **not yet part of the deployed runtime**; the code and request routing must be prepared and verified before the architecture can be described as Vercel frontend plus Render backend.
+The repository contains one Next.js application. Its route handlers can run with the UI on Vercel or in a separate Render instance of the same app. The Vercel build can proxy same-origin `/api/*` requests to a Render origin with the server/build variable `RENDER_BACKEND_URL`. Without that variable, API requests use the app's local Next.js route handlers. This keeps browser requests on the Vercel origin and avoids adding a second browser-facing API origin. The Render service is not deployed or connected yet, so the current preview still uses Vercel-hosted route handlers.
 
 For real-user requests, the API verifies the Supabase session and scopes queries to the authenticated user and property. PostgreSQL RLS provides a second data-access boundary. Bill objects live in a private Storage bucket and are accessed through short-lived signed URLs. The service-role key is used server-side only for the account-deletion path.
 
@@ -66,13 +69,14 @@ Open [http://localhost:3000](http://localhost:3000) and choose **Explore Demo**.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon client key; access is constrained by RLS | Public |
 | `NEXT_PUBLIC_SITE_URL` | Site origin used for auth redirects | Public |
+| `RENDER_BACKEND_URL` | Optional bare HTTPS origin; Vercel proxies `/api/*` to it when configured | Server/build configuration |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side account deletion and explicitly enabled admin tests | **Server only** |
 | `GEMINI_API_KEY` | Optional server-side Gemini OCR and assistant requests | **Server only** |
 | `AI_PROVIDER` | Provider selection (`auto`, `gemini`, or existing `openai` integration) | **Server only** |
 | `GEMINI_CHAT_MODEL`, `GEMINI_OCR_MODEL` | Optional Gemini model overrides | **Server only** |
 | `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_OCR_MODEL` | Optional existing OpenAI integration | **Server only** |
 
-Never commit `.env.local` or expose service-role/provider keys through a `NEXT_PUBLIC_` variable. Provider availability and free-tier quota depend on the provider project. A configured key does not guarantee a successful live request. No automatic paid-provider fallback is used after a failed request.
+Never commit `.env.local` or expose service-role/provider keys through a `NEXT_PUBLIC_` variable. Set `RENDER_BACKEND_URL` in the Vercel build environment only after the matching Render service is deployed and its health and authenticated API paths are verified. Provider availability and free-tier quota depend on the provider project. A configured key does not guarantee a successful live request. No automatic paid-provider fallback is used after a failed request.
 
 ### Supabase setup for a development project
 
@@ -118,4 +122,4 @@ docs/HACKATHON_DEMO.md   Demo scenario and calculation assumptions
 
 ## Project status
 
-The public preview and guided demo are available at the links above. The production release is still gated on completing the real-user and provider checks documented in [the pre-production review](docs/PRE_PRODUCTION_REVIEW.md). The Render backend has not yet been deployed or connected.
+The public preview and guided demo are available at the links above. The production release is still gated on completing the real-user and provider checks documented in [the pre-production review](docs/PRE_PRODUCTION_REVIEW.md). Render routing support is configured in the app, but the Render backend service has not yet been deployed or connected.

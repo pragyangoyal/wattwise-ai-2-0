@@ -1,0 +1,10 @@
+import { beforeEach,describe,it,expect,vi } from 'vitest';
+const mocks=vi.hoisted(()=>({authorize:vi.fn(),rpc:vi.fn(),remove:vi.fn()}));
+vi.mock('../src/lib/server/supabase',async original=>({...await original<typeof import('../src/lib/server/supabase')>(),authorizeProperty:mocks.authorize}));
+import { DELETE } from '../src/app/api/data/route';
+const property='11111111-1111-4111-8111-111111111111',bill='22222222-2222-4222-8222-222222222222',job='33333333-3333-4333-8333-333333333333';
+beforeEach(()=>{vi.clearAllMocks();let billsRead=0;const from=(table:string)=>{const data=table==='bills'?(++billsRead===1?{data:{jobId:job}}:[]):{data:{paths:[`owner/${property}/group/0.pdf`]}};const chain={select:()=>chain,eq:()=>chain,contains:()=>chain,neq:()=>Promise.resolve({data,error:null}),single:()=>Promise.resolve({data,error:null}),maybeSingle:()=>Promise.resolve({data,error:null})};return chain;};mocks.authorize.mockResolvedValue({user:{id:'owner'},db:{from,rpc:mocks.rpc,storage:{from:()=>({remove:mocks.remove})}}});mocks.rpc.mockResolvedValue({error:null});mocks.remove.mockResolvedValue({error:null});});
+describe('bill deletion and private source-file cleanup',()=>{
+ it('retains original files when the database deletion fails',async()=>{mocks.rpc.mockResolvedValue({error:{code:'DB_FAILURE'}});const response=await DELETE(new Request(`http://localhost/api/data?resource=bills&propertyId=${property}&id=${bill}`,{method:'DELETE'}));expect(response.status).toBe(500);expect(mocks.remove).not.toHaveBeenCalled();});
+ it('cleans files only after committed deletion and reports a partial cleanup honestly',async()=>{mocks.remove.mockResolvedValue({error:{code:'STORAGE_FAILURE'}});const response=await DELETE(new Request(`http://localhost/api/data?resource=bills&propertyId=${property}&id=${bill}`,{method:'DELETE'}));expect(response.status).toBe(200);expect(await response.json()).toMatchObject({deleted:true,warning:expect.stringContaining('cleanup is incomplete')});expect(mocks.rpc.mock.invocationCallOrder[0]).toBeLessThan(mocks.remove.mock.invocationCallOrder[0]);});
+});

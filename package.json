@@ -1,0 +1,56 @@
+{
+  "name": "wattwise-ai",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/next.mjs dev --webpack --hostname 0.0.0.0",
+    "build": "node scripts/next.mjs build --webpack",
+    "start": "node scripts/next.mjs start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check:services": "node scripts/check-services.mjs",
+    "test:db": "vitest run tests/postgres.test.ts",
+    "test:live": "node scripts/test-live.mjs",
+    "lint": "eslint src tests --no-error-on-unmatched-pattern",
+    "test:gemini": "node scripts/test-gemini.mjs"
+  },
+  "dependencies": {
+    "@next/swc-wasm-nodejs": "^16.4.3",
+    "@radix-ui/react-slot": "^1.2.0",
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "decimal.js": "^10.6.0",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "recharts": "^3.2.0",
+    "tailwind-merge": "^3.3.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.11",
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "autoprefixer": "^10.6.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.3",
+    "postcss": "^8.5.31",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.0",
+    "vitest": "^5.0.5"
+  },
+  "overrides": {
+    "postcss-selector-parser": "^7.1.6"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

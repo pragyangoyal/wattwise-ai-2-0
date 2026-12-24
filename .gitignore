@@ -1,0 +1,21 @@
+node_modules/
+.next/
+.env*
+!.env.example
+test-results/
+playwright-report/
+*.tsbuildinfo
+.npm-cache/
+
+# Local deployment metadata, reports, caches, and credentials
+output/
+.vercel/
+.supabase/
+supabase/.temp/
+supabase/.branches/
+docs/backups/
+*.log
+*.pem
+*.key
+.DS_Store
+Thumbs.db

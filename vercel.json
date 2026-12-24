@@ -1,0 +1,1 @@
+{"framework":"nextjs","buildCommand":"npm run build","functions":{"src/app/api/bills/extract/route.ts":{"maxDuration":120},"src/app/api/assistant/route.ts":{"maxDuration":120},"src/app/api/bills/upload/route.ts":{"maxDuration":60}}}

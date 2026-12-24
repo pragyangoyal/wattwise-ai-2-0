@@ -1,4 +1,8 @@
-# Latest: actual inbox signup and recovery verified — 26 October 2026
+# Current preview and recruiter availability
+
+The latest verification is in [PRE_PRODUCTION_REVIEW.md](docs/PRE_PRODUCTION_REVIEW.md) and [RECRUITER_AVAILABILITY.md](docs/RECRUITER_AVAILABILITY.md). The security-patched public Demo passed 22 browser checks and a separate backend-independence test. Hosted redirects now match the Git-main preview. Actual inbox verification on that origin remains pending; Gemini currently rejects free-tier generation, real-user browser transport checks are not fully passing, and production release remains on hold. Older results below are historical and must not be treated as current inbox/provider certification.
+
+# Historical: actual inbox signup and recovery verified — 26 October 2026
 
 See [actual email verification](docs/ACTUAL_EMAIL_VERIFICATION_2026-10-26.md). After the user completed redirect/SMTP settings, genuine signup confirmation and recovery emails were received in the connected Google inbox for a unique disposable address. Actual confirmation reached onboarding; actual recovery changed the test password; old password rejected/new accepted. Disposable account cleanup verified. Existing accounts/passwords, application code, settings and production deployment were unchanged by this test. This supersedes the earlier mail-delivery NOT VERIFIED/SMTP redirect blockers for the tested preview flow. Cross-device handling and broad deliverability/throughput remain unverified; Gmail sending limits still apply.
 

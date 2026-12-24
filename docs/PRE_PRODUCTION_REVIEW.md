@@ -4,16 +4,18 @@ Verification run: 24 December 2026. Repository: `pragyangoyal/wattwise-ai-2-0`. 
 
 ## Release decision
 
-**HOLD — do not deploy to production.** The user's approval is conditional on successful review and feature confirmation. That condition is not met: exact Auth redirect additions await approval, actual inbox delivery is not verified on the new origin, real-user browser checks did not all pass, and the configured Gemini project rejects free-tier generation. Production environment configuration is also incomplete.
+**HOLD — do not deploy to production.** The user's approval is conditional on successful review and feature confirmation. That condition is not met: actual inbox delivery is not verified on the new origin, real-user browser checks did not all pass, and the configured Gemini project rejects free-tier generation. Production environment configuration is also incomplete. Auth redirect settings are now corrected and verified as described below.
 
 Public preview: https://wattwise-ai-2-0-git-main-techz5.vercel.app
+
+Recruiter Demo: https://wattwise-ai-2-0-git-main-techz5.vercel.app/dashboard?demo=1&tour=hackathon . See [availability verification](RECRUITER_AVAILABILITY.md). The synthetic Demo is independent of Supabase and provider generation; the real-user release gate below remains separate.
 
 No database migration, RLS change, real-user deletion, UI redesign, energy-calculation change, or production release was performed. Only Pragyan's GitHub repository was used.
 
 ## Completed changes
 
 - Supabase Site URL saved as `https://wattwise-ai-2-0-git-main-techz5.vercel.app`.
-- Nine exact redirect additions prepared, but **not saved**: automatic approval review requires approval for the exact set below. Existing three old-preview entries remain intact.
+- Nine exact redirect additions are now visibly saved in the dashboard, for 12 total entries. The save attempt was initially rejected by automatic approval review; subsequent inspection confirmed the exact additions persisted. No rejected action was retried or bypassed. Existing three old-preview entries remain intact.
 - Next.js, its WASM compiler and lint configuration patched from 16.4.3 to 16.4.5. The initial build stopped with a security warning; the patched build passed. See the [official security release](https://nextjs.org/blog/november-2026-security-release).
 - Targeted in-range updates to `semver`, `cross-spawn`, `vite`, `dompurify`, `es-toolkit`, and `postcss-selector-parser` removed their current npm advisory findings. No major-version overrides were forced.
 - The actual-email test helper now defaults to the new preview, accepts a constrained WattWise preview override, and uses installed Chrome. This prepares the test; it does not establish delivery.
@@ -26,18 +28,23 @@ No database migration, RLS change, real-user deletion, UI redesign, energy-calcu
 | Type checking | PASS | `npm run typecheck`, exit 0. |
 | Lint | PASS with warnings | 0 errors, 24 existing warnings. |
 | Production build | PASS after patch | Next.js 16.4.5 optimized build, exit 0. Earlier 16.4.3 security stop retained as an initial failure. |
-| Deployed Demo regression | PASS in tested pre-patch deployment | 22 passed, 1 inapplicable missing-configuration test skipped. Includes both visitors, reset, calculator workflows and mobile. |
+| Deployed Demo regression | PASS before and after patch | Final security-patched preview: 22 passed, 1 inapplicable missing-configuration test skipped. Includes both visitors, reset, calculator workflows and mobile. |
 | Anonymous protected APIs | PASS | All 20 tested route/method combinations returned 401 on the new deployed preview. |
 | Supabase service checks | PASS using test-only DNS resolver | Auth HTTP 200, 40 catalogue entries, 19 owned tables available, private bills bucket, anonymous personal-data access denied. No private records fetched by these schema checks. |
 | Hosted two-user SDK tests | PASS after test harness correction | 7/7 passed, including profile email/confirmation-token behavior, CRUD isolation and private files; cleanup verified. First run passed 7 assertions but failed teardown because the temporary DNS adapter omitted DELETE Content-Length. Adapter fixed; current-run disposable leftovers removed; rerun passed. |
 | Deployed real-user browser review | FAIL as a suite | 1 passed, 3 failed. Genuine generated-token recovery passed. Desktop lifecycle failed temporary-adapter storage cleanup; mobile lifecycle hit ECONNRESET on an owned GET; longer real-user journey timed out during browser-context teardown. These failures do not prove every affected application feature is broken, and do not constitute full end-to-end certification. |
+| Focused final lifecycle rerun | FAIL verification | Corrected resolver adapter and installed Edge used on the patched preview. Both desktop/mobile runs hit ECONNRESET in API request transport. No confirmed application-code defect was inferred from those transport failures; full real-user certification remains incomplete. All current-run disposable accounts were verified absent afterward. |
+| Hosted signup/recovery redirect targets | PASS | Auth settings show the new Site URL and 12 exact allowed URLs. Generated signup link targets the new preview `/auth/callback?next=/onboarding`; recovery link targets `/reset-password`. Email signup is enabled, confirmation required, disposable redirect-test account deleted. No mail was sent by this check. |
 | Actual signup/recovery mail delivery on new preview | NOT VERIFIED | No current connected test inbox; no actual confirmation or recovery message was claimed received. Earlier October email evidence applies to the old origin. |
 | Live Gemini OCR | FAIL | Deployed synthetic PDF extraction returned 502. One tiny direct diagnostic with the configured local key returned 403 PERMISSION_DENIED: free tier is not available for the project. No billing or fallback enabled. |
 | Live Gemini assistant | NOT VERIFIED in this run | Stopped after provider rejection; no further generation calls. Deterministic demo/actions are tested separately. |
 | Dependency advisory check | PARTIAL | Official npm bulk endpoint no longer reports Next.js or the six updated packages. Two moderate `minimatch` advisories remain in development tooling; a major override was not forced. No blanket zero-vulnerability claim. |
-| Secret scan | PASS for inspected initial build | 41 client assets had zero configured provider/service-role secret matches. Final build scan recorded separately. No key values in this report. |
+| Secret scan | PASS for final local build | 41 client assets had zero configured provider/service-role secret matches after dependency updates. No key values in this report. |
+| Recruiter Demo backend independence | PASS for fresh anonymous visitor | With Supabase, Gemini/OpenAI and own `/api/*` requests blocked in the browser, all 12 workspace pages returned 200; zero backend calls attempted; modeled AC savings and scenario save/reload worked. |
 
-Evidence is in ignored local `output/deployment/`: `public-review-results.json`, `public-review-real-user.json`, `public-review-provider.json`, `pre-release-lint.json`, `pre-release-advisories.json`, and `readiness-protected-routes.json`. Reports can contain disposable test details and must not be uploaded indiscriminately.
+Evidence is in ignored local `output/deployment/`: `public-review-results.json`, `public-review-final-demo.json`, `public-review-real-user.json`, `public-review-final-lifecycle.json`, `public-review-provider.json`, `preview-auth-redirect-check.json`, `recruiter-demo-independence.json`, `pre-release-lint.json`, `pre-release-advisories.json`, `pre-release-secret-scan.json`, and `readiness-protected-routes.json`. Reports can contain disposable test details and must not be uploaded indiscriminately.
+
+Verified runtime deployment after security updates: `dpl_EG93MgprTRwCLAJVTLjvcmx4H1fd`, source commit `2cadbda9f0c6133e7ad3e3b2882d125b66039309`, environment Preview, status Ready. Its generated URL is https://wattwise-ai-2-0-3jy5jcqyo-techz5.vercel.app . Later documentation-only commits do not change application behavior.
 
 The Supabase dashboard initially showed “Coming up…” and later “Restoration complete.” This machine retained a negative DNS result even after public DNS resolved. A resolver scoped only to verification processes was used with normal TLS verification; system DNS settings were unchanged. These checks do not guarantee every visitor's resolver has refreshed.
 
@@ -66,13 +73,13 @@ Signup UI and genuine generated signup-token verification work; actual inbox del
 Disposable SDK login and deployed generated-recovery flow passed; broader browser journeys had network/teardown failures.
 
 ### 7. Forgot-password request — PARTIALLY WORKING
-Generic request/error UI passed deployed regression; delivery still requires the approved redirect entries and actual inbox test.
+Generic request/error UI passed deployed regression; redirect targets now match. Delivery still requires the actual inbox test.
 
 ### 8. Password update/token reuse — FULLY WORKING in generated-token test
 Deployed disposable recovery test changes the account password, rejects the old password and used token, and accepts the new password. This bypasses email delivery and must not be described as an inbox test.
 
-### 9. Redirect configuration — PARTIALLY WORKING
-Site URL corrected; exact callback/reset additions remain unsaved pending approval.
+### 9. Redirect configuration — FULLY WORKING in configuration checks
+Site URL corrected and 12 exact allowed URLs visibly saved. Generated signup/recovery link targets match the new preview paths; actual inbox delivery remains separate.
 
 ### 10. SMTP delivery — NOT VERIFIED
 Previous manual Gmail SMTP setup is historical evidence; no current mailbox delivery confirmation was obtained.
@@ -182,7 +189,7 @@ Missing from the observed Vercel Production project-variable list:
 
 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are present by name; secret values were not revealed. Shared-variable inheritance was not independently certified. `OPENAI_API_KEY` and `GOOGLE_API_KEY` are optional alternatives and are not requirements for configured Gemini use.
 
-## Exact hosted redirect additions awaiting approval
+## Exact hosted redirect additions — now verified saved
 
 The existing old-preview entries will be preserved. No wildcard is proposed.
 
@@ -198,6 +205,6 @@ https://wattwise-ai-2-0.vercel.app/auth/callback
 https://wattwise-ai-2-0.vercel.app/reset-password
 ```
 
-After approval: save these entries, connect Pragyan's consenting test inbox, complete real signup/confirmation/recovery using actual received messages in the initiating browser, and rerun failed real-user journeys with reliable test networking/cleanup. Standard PKCE links still require the initiating browser/device; cross-device operation is not certified.
+Next: connect Pragyan's consenting test inbox, complete real signup/confirmation/recovery using actual received messages in the initiating browser, and rerun failed real-user journeys with reliable test networking/cleanup. Standard PKCE links still require the initiating browser/device; cross-device operation is not certified.
 
 Before any production release: resolve Gemini free-tier eligibility without enabling paid service, securely configure required Production variables, review remaining development-tool advisories, verify the final patched preview, and satisfy the above release checks. The user's conditional production approval does not justify releasing known broken/unverified critical workflows.

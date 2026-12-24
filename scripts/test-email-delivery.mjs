@@ -8,7 +8,8 @@ import {chromium,expect} from '@playwright/test';
 import {createClient} from '@supabase/supabase-js';
 const require=createRequire(import.meta.url);
 createRequire(require.resolve('next/package.json'))('@next/env').loadEnvConfig(process.cwd(),true,{info(){},error(){}});
-const origin='https://wattwise-ai-2-0-q0hyx9608-techz5.vercel.app';
+const origin=process.env.WATTWISE_EMAIL_TEST_ORIGIN||'https://wattwise-ai-2-0-git-main-techz5.vercel.app';
+if(!/^https:\/\/wattwise-ai-2-0-(?:git-main|[a-z0-9]+)-techz5\.vercel\.app$/.test(origin))throw new Error('Use an approved WattWise HTTPS preview origin.');
 const api=process.env.NEXT_PUBLIC_SUPABASE_URL;
 if(!api||new URL(api).hostname!=='saltnmsixbyjlgzkznrd.supabase.co')throw new Error('Incorrect Supabase target; stopped.');
 const admin=createClient(api,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -37,7 +38,7 @@ try{
  emit('AWAIT_RECIPIENT');const first=await next();
  if(first?.type!=='recipient'||typeof first.email!=='string'||!first.email.includes('+wattwise-mail-'))throw new Error('A unique disposable inbox alias is required.');
  email=first.email;const password=`Ww-${randomUUID()}!`,newPassword=`Ww-new-${randomUUID()}!`;
- browser=await chromium.launch();context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();
+ browser=await chromium.launch({channel:process.env.WATTWISE_TEST_BROWSER_CHANNEL||'chrome'});context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();
  stage='signup-request';await page.goto(origin+'/signup');await page.getByLabel('Your name',{exact:true}).fill('WattWise disposable email delivery test');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
  const sent=page.waitForResponse(r=>r.url().startsWith(api+'/auth/v1/signup')&&r.request().method()==='POST');
  await page.getByRole('button',{name:'Create account',exact:true}).click();const response=await sent,body=await response.json().catch(()=>({}));

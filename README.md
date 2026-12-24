@@ -1,77 +1,121 @@
 # WattWise AI 2.0
 
-Household energy modeling with explicit assumptions, reviewed electricity bills, and a credential-free, isolated synthetic demo. Appliance totals are modeled estimates; bills provide aggregate metered consumption. A discrepancy does not identify a device's measured usage.
+WattWise helps households understand their electricity bills and explore practical ways to reduce energy use. It combines user-entered appliance details and transparent usage assumptions with reviewed, whole-home bill totals. The app clearly labels appliance-level consumption as **modeled**, not measured.
 
-## Local startup
+## Try the public demo
 
-Use Node.js 22.12 or newer and npm (verified with Node.js 24.19). The installed Supabase and test tooling require a modern Node.js runtime.
+- [Open the guided demo](https://wattwise-ai-2-0-git-main-techz5.vercel.app/dashboard?demo=1&tour=hackathon) — no account or signup required.
+- [Watch the walkthrough](https://wattwise-ai-2-0-git-main-techz5.vercel.app/demo/walkthrough.html).
+
+Demo data is synthetic and stored in the current browser. Each visitor has an independent demo workspace. Demo Mode does not read or write Supabase data and does not need an AI provider key. Its assistant uses deterministic energy tools; it does not claim to be a live Gemini response.
+
+### Demo flow
+
+1. Open the guided demo and review the example home, appliances, tariff, and bill.
+2. Compare the reviewed bill’s aggregate kWh with the appliance model. The difference is unexplained; the bill does not identify an individual appliance’s usage.
+3. Open **What-if simulator**, change an appliance assumption, and compare the calculated energy and cost.
+4. Save a scenario or target plan, then review recommendations and the forecast.
+5. Reset the demo to restore the sample workspace.
+
+## What it does
+
+- Maintains appliance assumptions for multiple properties.
+- Calculates modeled appliance energy with editable usage, wattage, duty-factor, and tariff assumptions.
+- Stores reviewed electricity bills as whole-home measured totals and compares them with modeled totals for matching periods.
+- Supports manual bill review and optional AI-assisted extraction from images and PDFs. Extracted values require user review before a bill is confirmed.
+- Provides scenario simulation, a bill target planner, savings recommendations, estimated forecasts, and repair-versus-replace comparisons.
+- Saves real-user properties and energy records behind authenticated APIs and Supabase Row Level Security.
+
+The calculations are planning estimates, not device telemetry or guaranteed savings. The forecast is a transparent baseline, not a trained predictive model. Live utility tariffs, product prices, and smart-meter feeds are not included.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser]
+  V[Vercel · Next.js 16 UI and API routes]
+  S[Supabase Auth, PostgreSQL, RLS, private bill storage]
+  G[Gemini API · optional OCR and assistant]
+  D[Demo Mode · synthetic browser-local data]
+  B -->|Real User Mode| V
+  V --> S
+  V -->|server-side requests when configured| G
+  B -->|Demo Mode| D
+```
+
+The repository currently contains one Next.js application: its route handlers are part of the same app as the UI. Vercel hosts the current public preview, Supabase provides hosted authentication, PostgreSQL, and private bill storage, and Gemini is an optional server-side integration. A separate Render backend is **not yet part of the deployed runtime**; the code and request routing must be prepared and verified before the architecture can be described as Vercel frontend plus Render backend.
+
+For real-user requests, the API verifies the Supabase session and scopes queries to the authenticated user and property. PostgreSQL RLS provides a second data-access boundary. Bill objects live in a private Storage bucket and are accessed through short-lived signed URLs. The service-role key is used server-side only for the account-deletion path.
+
+## Run locally
+
+Requirements: Node.js 22.12 or newer and npm.
 
 ```powershell
 npm install
-if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Choose **Explore Demo** for synthetic data. The demo uses browser-local storage and does not authenticate or exercise Supabase. Real accounts require the setup below.
+Open [http://localhost:3000](http://localhost:3000) and choose **Explore Demo**. To use Real User Mode, configure the Supabase values below and apply the project’s migrations to your own development Supabase project. Do not point development tests at a production database.
 
-## Supabase setup
+### Environment variables
 
-1. Create a Supabase project and obtain its project URL and public anon key from project settings. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
-2. Run `supabase/migrations/20261025093042_wattwise_initial_backend.sql` in the Supabase SQL editor, then run `supabase/seed.sql`. Alternatively link the Supabase CLI project and apply migrations and seeds. These migrations create owner-scoped tables, RLS policies, profile creation, request quotas, and a private `bills` Storage bucket. The seed contains 40 illustrative appliance definitions.
-3. In Authentication → URL Configuration, set Site URL to `http://localhost:3000` and allow `http://localhost:3000/auth/callback`. Add your production origin and callback after deployment. Configure email delivery and email confirmation according to your deployment requirements.
-4. For authenticated account deletion, set `SUPABASE_SERVICE_ROLE_KEY` on the server only. Never use a `NEXT_PUBLIC_` prefix or expose this key to the browser. The normal application uses the signed-in user's session and RLS.
-5. Restart Next.js after changing environment variables. For production startup, run `npm run build` again before `npm run start` because `NEXT_PUBLIC_` values are embedded at build time. Create an account, follow email confirmation if enabled, create a property, then add appliances and a bill.
+| Variable | Purpose | Browser exposure |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Public |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon client key; access is constrained by RLS | Public |
+| `NEXT_PUBLIC_SITE_URL` | Site origin used for auth redirects | Public |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side account deletion and explicitly enabled admin tests | **Server only** |
+| `GEMINI_API_KEY` | Optional server-side Gemini OCR and assistant requests | **Server only** |
+| `AI_PROVIDER` | Provider selection (`auto`, `gemini`, or existing `openai` integration) | **Server only** |
+| `GEMINI_CHAT_MODEL`, `GEMINI_OCR_MODEL` | Optional Gemini model overrides | **Server only** |
+| `OPENAI_API_KEY`, `OPENAI_CHAT_MODEL`, `OPENAI_OCR_MODEL` | Optional existing OpenAI integration | **Server only** |
 
-## OCR and contextual AI
+Never commit `.env.local` or expose service-role/provider keys through a `NEXT_PUBLIC_` variable. Provider availability and free-tier quota depend on the provider project. A configured key does not guarantee a successful live request. No automatic paid-provider fallback is used after a failed request.
 
-Set server-only `GEMINI_API_KEY`; optionally configure `GEMINI_OCR_MODEL` and `GEMINI_CHAT_MODEL` (default for OCR and chat: `gemini-3.5-flash-lite`). Auto provider selection prefers Gemini. The existing OpenAI integration remains available through `OPENAI_API_KEY` and `AI_PROVIDER=openai`; its model variables remain supported. No provider fallback occurs after a failed request. OCR and chat use real server-side provider requests. OCR receives uploaded bill files, including PDFs, and returns validated fields for human review. Confirm only values supported by the document. Never treat OCR as appliance-level measurement. Manual bill entry and deterministic tools remain available without an AI key.
+### Supabase setup for a development project
 
-Uploaded bills can contain sensitive personal information. Files are stored in a private bucket under the user's ID and displayed through expiring signed URLs. OCR sends selected bill pages to the configured provider. Avoid uploading documents you are not authorized to process. Review your provider's data policies before production use.
+1. Create a separate Supabase project for development.
+2. Set the project URL and publishable/anon key in `.env.local`.
+3. Apply the SQL files in `supabase/migrations/` in timestamp order, then load `supabase/seed.sql` for the illustrative appliance catalogue.
+4. In Supabase Authentication URL Configuration, set the local Site URL to `http://localhost:3000` and allow the exact local callback and password-reset URLs used by the app.
+5. Configure email confirmation and an SMTP sender in Supabase if testing delivery to external inboxes. Email links should return to the matching local or deployed app origin.
 
-## Checks
+## Development checks
 
 ```powershell
 npm run typecheck
 npm test
 npm run test:db
+npm run lint
 npm run build
-npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright starts a real local development server unless one is already running at port 3000. Browser tests use the explicitly synthetic demo; they do not prove production authentication, OCR, or database operation.
+`npm run test:db` applies the schema to a local PGlite test database; it does not test hosted Supabase Auth or Storage. `npm run test:e2e` covers browser workflows and Demo Mode; it does not by itself certify production email delivery, provider quota, or two-user hosted isolation. `npm run check:services` performs read-only configuration and service checks without printing secret values. `npm run test:live` is an opt-in hosted Supabase test that creates and cleans up disposable users; use a dedicated test project.
 
-For a production-server browser run after `npm run build`, set `$env:WATTWISE_E2E_PRODUCTION = '1'`, then run `npm run test:e2e`. This starts `npm run start` and avoids development hot-reload overhead. Unset that variable to return to development-server testing.
+## Repository layout
 
-The default test suite includes real PostgreSQL execution using PGlite: it applies the complete migration and seed and checks RLS, constraints, transactions, Storage ownership policies, and quotas. Only Supabase's platform-owned auth/storage schemas and JWT subject are test fixtures. The application still uses Supabase; this local test engine is not an alternative application backend or proof of hosted Auth/Storage HTTP behavior.
-
-Check service configuration without printing secret values:
-
-```powershell
-npm run check:services
+```text
+src/app/                 Next.js pages, auth callback, and API route handlers
+src/components/          WattWise workspace and UI components
+src/lib/                 Energy calculations, validation, persistence clients, and reports
+src/lib/server/          Supabase, Storage, OCR, Gemini, and server-only helpers
+supabase/migrations/     Database schema, policies, and profile-email synchronization
+supabase/seed.sql        Illustrative appliance catalogue
+tests/                   Unit, database, authorization, and browser checks
+docs/HACKATHON_DEMO.md   Demo scenario and calculation assumptions
 ```
 
-The checker reads `.env.local`, checks Auth health, catalogue seed, anonymous data isolation, table availability, and private bucket configuration when credentials exist. It makes no chargeable AI requests and exits nonzero for missing or invalid configuration.
+## Security and data notes
 
-Live Supabase integration tests create two temporary users and verify CRUD and cross-user isolation. Use a disposable test project with migrations applied. The wrapper loads `.env.local` automatically:
+- Demo Mode contains fictional data in browser storage; it is not a user account or a substitute for backend verification.
+- Real-user records are protected by authenticated API checks and Supabase RLS. Private bill files are not public URLs.
+- OCR sends selected uploaded bill pages to the configured AI provider. Review provider data handling before uploading real bills.
+- OCR results remain pending review until the user confirms them.
+- Appliance estimates must not be presented as directly measured device consumption.
 
-```powershell
-npm run test:live
-```
+## Project status
 
-These tests require the Supabase URL, anon key, and service-role key and delete their temporary users afterward. The ordinary `npm test` command skips this cloud suite unless explicitly enabled. See `PROJECT_STATUS.md` for results actually observed and limitations.
-
-## Deploy to Vercel
-
-Import the repository in Vercel, select the Next.js framework, use `npm run build`, and add the environment variables from `.env.example`. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS origin. Add that origin and `/auth/callback` URL to Supabase's authentication allowlist. Apply migrations and seeds before enabling user access. Keep service-role, Gemini and OpenAI keys server-only. Use a separate Supabase project for preview deployments and tests.
-
-Before production launch, run the live isolation suite, exercise email verification and recovery, upload representative real bill formats, verify OCR review and deletion, check provider timeouts, and validate tariff inputs for the deployment's utility. Default wattages and demo bills are illustrative; no live tariff, product-price, smart-meter, or device-sensor feed is supplied.
-
-## Main routes
-
-`/` landing; `/login` authentication; `/onboarding`; `/dashboard`; `/catalogue`; `/appliances`; `/bills`; `/analysis`; `/simulator`; `/recommendations`; `/forecasting`; `/replacement`; `/properties`; `/assistant`; `/settings`.
-
-The calculation engine is in `src/lib/energy.ts`, API handlers in `src/app/api`, and database policies in `supabase/migrations`. Monetary calculations use Decimal; fixed charges remain separate from energy-only savings. Scenario changes must be saved independently of the baseline inventory. Forecasts are estimates with limitations, not a trained machine-learning prediction.
-
-
-For the latest credential and provider verification, see [Gemini/Supabase setup status](docs/GEMINI_SUPABASE_SETUP_2026-10-25.md). Run `npm run check:services` for read-only checks. `npm run test:gemini` explicitly opts into potentially billable synthetic generation tests; obtain spending approval first. Hosted browser tests require `WATTWISE_LIVE_E2E=1` and disposable-account provisioning credentials.
+The public preview and guided demo are available at the links above. The production release is still gated on completing the real-user and provider checks documented in [the pre-production review](docs/PRE_PRODUCTION_REVIEW.md). The Render backend has not yet been deployed or connected.
